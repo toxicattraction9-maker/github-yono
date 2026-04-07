@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+        }
+        #add-btn {
+            padding: 15px 30px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        #add-btn:hover {
+            background-color: #0056b3;
+        }
+        .logout {
+            float: right;
+            margin-bottom: 20px;
+        }
+        .logout a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        .form-section {
+            margin-bottom: 40px;
+        }
+        .form-section h2 {
+            margin-bottom: 20px;
+        }
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            flex: 1;
+            min-width: 200px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+        .edit-btn {
+            background-color: #ffc107;
+            color: black;
+            padding: 5px 10px;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .delete-btn {
+            background-color: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .edit-btn:hover {
+            background-color: #e0a800;
+        }
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+        .messages {
+            margin-bottom: 20px;
+        }
+        .success {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Admin Dashboard</h1>
+        <div class="logout">
+            <a href="{% url 'admin_logout' %}">Logout</a>
+        </div>
+        <div id="add-button-container" style="text-align: center;">
+            <button id="add-btn" onclick="toggleForm()">Add New App</button>
+        </div>
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <p class="{% if message.tags == 'success' %}success{% else %}error{% endif %}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="form-section" id="add-form" style="display: {% if edit_app %}block{% else %}none{% endif %};">
+            <h2>{% if edit_app %}Edit App{% else %}Add New App{% endif %}</h2>
+            <form method="post">
+                {% csrf_token %}
+                {% if edit_app %}
+                    <input type="hidden" name="app_id" value="{{ edit_app.id }}">
+                {% endif %}
+                <input type="text" name="name" placeholder="App Name" value="{% if edit_app %}{{ edit_app.name }}{% endif %}" required>
+                <input type="url" name="icon" placeholder="Image URL" value="{% if edit_app %}{{ edit_app.icon }}{% endif %}">
+                <input type="url" name="download_link" placeholder="Download URL" value="{% if edit_app %}{{ edit_app.download_link }}{% endif %}" required>
+                <input type="text" name="bonus" placeholder="Bonus (e.g., ₹150)" value="{% if edit_app %}{{ edit_app.bonus }}{% endif %}" required>
+                <input type="text" name="withdraw" placeholder="Withdraw (e.g., ₹100)" value="{% if edit_app %}{{ edit_app.withdraw }}{% endif %}" required>
+                <select name="category" required>
+                    <option value="all" {% if edit_app and edit_app.category == 'all' %}selected{% endif %}>All</option>
+                    <option value="new" {% if edit_app and edit_app.category == 'new' %}selected{% endif %}>New</option>
+                </select>
+                <button type="submit">{% if edit_app %}Update App{% else %}Add App{% endif %}</button>
+            </form>
+        </div>
+        <script>
+            function toggleForm() {
+                const form = document.getElementById('add-form');
+                if (form.style.display === 'none') {
+                    form.style.display = 'block';
+                } else {
+                    form.style.display = 'none';
+                }
+            }
+        </script>
+        <h2>Apps List</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Bonus</th>
+                    <th>Withdraw</th>
+                    <th>Active</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in apps %}
+                    <tr>
+                        <td>{{ app.name }}</td>
+                        <td>{{ app.get_category_display }}</td>
+                        <td>{{ app.bonus }}</td>
+                        <td>{{ app.withdraw }}</td>
+                        <td>{{ app.is_active|yesno:"Yes,No" }}</td>
+                        <td class="actions">
+                            <a href="{% url 'admin_dashboard' %}?edit={{ app.id }}" class="edit-btn">Edit</a>
+                            <a href="{% url 'admin_delete' app.id %}" class="delete-btn" onclick="return confirm('Are you sure?')">Delete</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
